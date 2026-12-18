@@ -1,0 +1,13 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Downloaded model artifacts
+model/
+
+# Generated text files
+ingest_*.txt
+answer_*.txt
+policy_*.txt

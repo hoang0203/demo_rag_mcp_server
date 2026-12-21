@@ -60,26 +60,6 @@ def embed_chunks(
     if not chunks:
         return []
 
-    # tokenizer = model.tokenizer
-    # oversized_count = 0
-
-    # for chunk in chunks:
-    #     token_count = count_tokens(chunk.content, tokenizer)
-    #     if token_count > max_tokens:
-    #         oversized_count += 1
-    #         preview = chunk.content[:120].replace("\n", " ")
-    #         print(
-    #             f"[Warning] Chunk vượt quá {max_tokens} tokens ({token_count} tokens): "
-    #             f"doc={chunk.doc_code} ({chunk.version}) | chunk_index={chunk.chunk_index} "
-    #             f"| preview='{preview}...'"
-    #         )
-
-    # if oversized_count:
-    #     raise ValueError(
-    #         f"[Embedder] Dừng chương trình: có {oversized_count}/{len(chunks)} chunks "
-    #         f"vượt quá {max_tokens} tokens."
-    #     )
-
     texts = [c.content for c in chunks]
     vectors = model.encode(
         texts,

@@ -1,33 +1,27 @@
 from __future__ import annotations
 
-import os
 import hashlib
 import re
-from dataclasses import dataclass
+import yaml
+
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import yaml
 from langchain_core.embeddings import Embeddings
 from langchain_experimental.text_splitter import SemanticChunker
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sentence_transformers import SentenceTransformer
-
-MAX_MODEL_TOKENS = int(os.environ.get("MAX_MODEL_TOKENS", 256))
-DEFAULT_OVERLAP_CHARS = int(os.environ.get("DEFAULT_OVERLAP_CHARS", 100))
-DEFAULT_MIN_TAIL_TOKENS = MAX_MODEL_TOKENS - DEFAULT_OVERLAP_CHARS - 10
-
-
-@dataclass
-class PolicyChunk:
-    doc_code: str
-    doc_title: str
-    version: str
-    section_path: str
-    chunk_index: int
-    content: str
-    content_hash: str
-    embedding: list[float] | None = None
+from scripts.ingest__core import (
+    DEFAULT_MIN_TAIL_TOKENS,
+    DEFAULT_OVERLAP_CHARS,
+    MAX_MODEL_TOKENS,
+    PolicyChunk,
+    PolicyDocumentMeta,
+    normalize_version,
+    parse_start_time,
+    resolve_lifecycle_status,
+)
 
 
 class SentenceTransformerEmbeddingsAdapter(Embeddings):
@@ -62,17 +56,11 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def normalize_version(raw_version: Any) -> str:
-    if raw_version is None:
-        return "v1.0"
-    ver = str(raw_version).strip()
-    if not ver:
-        return "v1.0"
-    return ver if ver.startswith("v") else f"v{ver}"
-
-
-def parse_markdown_metadata(md_path: Path) -> tuple[str, str, str, str]:
-    """Tách metadata frontmatter và trả về (doc_code, doc_title, version, body)."""
+def parse_markdown_metadata_full(
+    md_path: Path,
+    default_status: str = "scheduled",
+    tz_name: str = "Asia/Ho_Chi_Minh",
+) -> PolicyDocumentMeta:
     raw_text = md_path.read_text(encoding="utf-8")
     meta: dict[str, Any] = {}
     body = raw_text
@@ -94,8 +82,30 @@ def parse_markdown_metadata(md_path: Path) -> tuple[str, str, str, str]:
         or md_path.stem.replace("_", " ").title()
     ).strip()
     version = normalize_version(meta.get("version"))
+    start_time = parse_start_time(
+        meta.get("effective_date"),
+        tz_name=tz_name,
+    )
+    status = resolve_lifecycle_status(
+        meta.get("status"),
+        start_time=start_time,
+        default_status=default_status,
+    )
 
-    return doc_code, doc_title, version, body
+    return PolicyDocumentMeta(
+        doc_code=doc_code,
+        doc_title=doc_title,
+        version=version,
+        status=status,
+        start_time=start_time,
+        body=body,
+    )
+
+
+def parse_markdown_metadata(md_path: Path) -> tuple[str, str, str, str]:
+    """Tách metadata frontmatter và trả về (doc_code, doc_title, version, body)."""
+    info = parse_markdown_metadata_full(md_path)
+    return info.doc_code, info.doc_title, info.version, info.body
 
 
 def count_tokens(text: str, tokenizer: Any) -> int:
@@ -109,7 +119,6 @@ def _expand_short_tail_chunk(
     max_tokens: int = MAX_MODEL_TOKENS,
     min_tail_tokens: int = DEFAULT_MIN_TAIL_TOKENS,
 ) -> list[str]:
-    """Nếu chunk cuối quá ngắn (< min_tail_tokens), kéo ngược từ cuối source_text lên sát max_tokens."""
     if not chunks or not source_text:
         return chunks
 
@@ -117,20 +126,17 @@ def _expand_short_tail_chunk(
     if count_tokens(last_chunk, tokenizer) >= min_tail_tokens:
         return chunks
 
-    # Lấy tối đa số token khả dụng (trừ 2 token đặc biệt của model) từ cuối lên
     max_content_tokens = max(1, max_tokens - 2)
     source_token_ids = tokenizer.encode(source_text, add_special_tokens=False)
     tail_ids = source_token_ids[-max_content_tokens:]
     expanded_tail = tokenizer.decode(tail_ids, skip_special_tokens=True).strip()
 
-    # Đảm bảo tính cả special tokens vẫn <= max_tokens
     while expanded_tail and count_tokens(expanded_tail, tokenizer) > max_tokens:
         tail_ids = tail_ids[1:]
         expanded_tail = tokenizer.decode(tail_ids, skip_special_tokens=True).strip()
 
     if expanded_tail and count_tokens(expanded_tail, tokenizer) > count_tokens(last_chunk, tokenizer):
         chunks[-1] = expanded_tail
-
     return chunks
 
 
@@ -141,7 +147,6 @@ def split_oversized_chunk(
     chunk_overlap: int = DEFAULT_OVERLAP_CHARS,
     min_tail_tokens: int = DEFAULT_MIN_TAIL_TOKENS,
 ) -> list[str]:
-    """Chia nhỏ chunk > max_tokens bằng RecursiveCharacterTextSplitter với overlap=100."""
     if count_tokens(text, tokenizer) <= max_tokens:
         return [text]
 
@@ -162,7 +167,6 @@ def split_oversized_chunk(
         if candidates and all(count_tokens(c, tokenizer) <= max_tokens for c in candidates):
             result_chunks = candidates
             break
-
         target_chars = max(100, int(target_chars * 0.8))
 
     if result_chunks is None:
@@ -203,6 +207,8 @@ def split_body_to_chunks(
     chunk_overlap: int = DEFAULT_OVERLAP_CHARS,
     min_tail_tokens: int = DEFAULT_MIN_TAIL_TOKENS,
     batch_size: int = 32,
+    status: str = "scheduled",
+    start_time: datetime | None = None,
 ) -> list[PolicyChunk]:
     clean_body = re.sub(r"\s+", " ", body).strip()
     if not clean_body:
@@ -236,6 +242,7 @@ def split_body_to_chunks(
         )
         final_texts.extend(sub_chunks)
 
+    effective_start = start_time or datetime.now(timezone.utc)
     chunks: list[PolicyChunk] = []
     for idx, chunk_text in enumerate(final_texts):
         section_path = _infer_section_path(chunk_text)
@@ -248,9 +255,11 @@ def split_body_to_chunks(
                 chunk_index=idx,
                 content=chunk_text,
                 content_hash=sha256_text(chunk_text),
+                status=status,
+                start_time=effective_start,
+                end_time=None,
             )
         )
-
     return chunks
 
 

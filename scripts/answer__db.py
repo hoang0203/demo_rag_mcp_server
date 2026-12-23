@@ -1,6 +1,8 @@
-from typing import Optional
 import psycopg
+
+
 from psycopg.rows import dict_row
+from typing import Optional
 
 from scripts.answer__config import build_database_url
 

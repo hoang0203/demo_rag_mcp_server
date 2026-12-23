@@ -8,6 +8,7 @@ __pycache__/
 model/
 
 # Generated text files
+python_metadata.txt
 ingest_*.txt
 answer_*.txt
 policy_*.txt

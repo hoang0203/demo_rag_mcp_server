@@ -24,20 +24,37 @@ RETURNS TABLE (
 LANGUAGE sql
 STABLE
 AS $$
-WITH filtered_chunks AS (
+WITH eligible_docs AS (
+    SELECT DISTINCT ON (d.doc_code)
+        d.doc_code,
+        d.version
+    FROM policy_documents d
+    WHERE d.status IN ('active', 'scheduled')
+      AND d.start_time <= NOW()
+      AND (p_doc_code IS NULL OR btrim(p_doc_code) = '' OR d.doc_code = p_doc_code)
+      AND (p_version  IS NULL OR btrim(p_version)  = '' OR d.version  = p_version)
+    ORDER BY
+        d.doc_code,
+        d.start_time DESC,
+        CASE WHEN d.status = 'active' THEN 0 ELSE 1 END
+),
+filtered_chunks AS (
     SELECT
-        chunk_id,
-        doc_code,
-        doc_title,
-        version,
-        section_path,
-        chunk_index,
-        content,
-        embedding,
-        content_tsv
-    FROM vw_policy_chunks_enriched
-    WHERE (p_doc_code IS NULL OR btrim(p_doc_code) = '' OR doc_code = p_doc_code)
-      AND (p_version  IS NULL OR btrim(p_version)  = '' OR version  = p_version)
+        v.chunk_id,
+        v.doc_code,
+        v.doc_title,
+        v.version,
+        v.section_path,
+        v.chunk_index,
+        v.content,
+        v.embedding,
+        v.content_tsv
+    FROM vw_policy_chunks_enriched v
+    JOIN eligible_docs ed
+      ON ed.doc_code = v.doc_code
+     AND ed.version  = v.version
+    WHERE v.status IN ('active', 'scheduled')
+      AND v.start_time <= NOW()
 ),
 vec_ranked AS (
     SELECT

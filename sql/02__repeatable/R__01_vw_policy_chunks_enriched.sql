@@ -9,5 +9,8 @@ SELECT
     content,
     content_hash,
     embedding,
-    content_tsv
+    content_tsv,
+    status,
+    start_time,
+    end_time
 FROM policy_chunks;

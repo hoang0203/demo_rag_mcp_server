@@ -4,6 +4,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote_plus
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -23,6 +24,31 @@ def _resolve_required_path(key: str) -> Path:
     return path
 
 
+def _parse_bool_env(key: str, default: bool = False) -> bool:
+    raw = os.getenv(key)
+    if raw is None or not raw.strip():
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _parse_default_status() -> str:
+    raw = os.getenv("DEFAULT_DOC_STATUS", "scheduled").strip().lower()
+    if raw not in {"scheduled", "active"}:
+        raise ValueError(
+            f"Invalid DEFAULT_DOC_STATUS: {raw} (must be 'scheduled' or 'active')"
+        )
+    return raw
+
+
+def _parse_timezone() -> str:
+    tz_name = os.getenv("POLICY_TIMEZONE", "Asia/Ho_Chi_Minh").strip()
+    try:
+        ZoneInfo(tz_name)
+    except ZoneInfoNotFoundError as exc:
+        raise ValueError(f"Invalid POLICY_TIMEZONE: {tz_name}") from exc
+    return tz_name
+
+
 @dataclass(frozen=True)
 class IngestionConfig:
     pg_host: str
@@ -36,6 +62,9 @@ class IngestionConfig:
     policies_dir: Path
     embedding_dim: int = 768
     batch_size: int = 32
+    default_doc_status: str = "scheduled"
+    policy_timezone: str = "Asia/Ho_Chi_Minh"
+    prune_removed_docs: bool = False
 
     @property
     def pg_dsn(self) -> str:
@@ -74,4 +103,7 @@ def load_config() -> IngestionConfig:
         model_path=model_path,
         hf_cache_dir=hf_cache_dir,
         policies_dir=policies_dir,
+        default_doc_status=_parse_default_status(),
+        policy_timezone=_parse_timezone(),
+        prune_removed_docs=_parse_bool_env("PRUNE_REMOVED_DOCS", default=False),
     )

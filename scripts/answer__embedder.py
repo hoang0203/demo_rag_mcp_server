@@ -1,9 +1,12 @@
 import os
+
+
 from pathlib import Path
-from typing import Optional
 from sentence_transformers import SentenceTransformer
+from typing import Optional
 
 from scripts.answer__config import HF_CACHE_DIR, MAX_MODEL_TOKENS, MODEL_ID, MODEL_PATH
+
 
 _embed_model: Optional[SentenceTransformer] = None
 

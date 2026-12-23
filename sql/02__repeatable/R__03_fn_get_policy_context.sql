@@ -29,6 +29,8 @@ SELECT
 FROM vw_policy_chunks_enriched
 WHERE doc_code = p_doc_code
   AND version  = p_version
+  AND status IN ('active', 'scheduled')
+  AND start_time <= NOW()
   AND chunk_index BETWEEN (p_chunk_index - GREATEST(p_window, 0))
                         AND (p_chunk_index + GREATEST(p_window, 0))
 ORDER BY chunk_index ASC;

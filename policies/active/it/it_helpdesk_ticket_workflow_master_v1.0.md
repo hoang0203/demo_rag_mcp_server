@@ -22,7 +22,7 @@ Tài liệu này là nguồn quy định gốc duy nhất của công ty về k�
 ## 2. Kênh tiếp nhận và quy chuẩn tạo phiếu yêu cầu (Ticket Creation)
 ### 2.1. Kênh tiếp nhận chính thức
 - **Cổng dịch vụ IT nội bộ (IT Service Portal):** Kênh bắt buộc cho mọi yêu cầu hỗ trợ thông thường, cấp phát phần mềm, thay đổi quyền truy cập và báo lỗi thiết bị.
-- **Đường dây nóng (IT Hotline) / Kênh chat khẩn cấp:** Chỉ sử dụng khi người dùng mất hoàn toàn kết nối mạng/hệ thống không thể truy cập IT Service Portal, hoặc gặp sự cố mức độ `P1 - Nghiêm trọng`. Sau khi tiếp nhận qua điện thoại, nhân viên IT Helpdesk bắt buộc tạo ticket đại diện trên hệ thống ngay trong vòng **15 phút** để theo dõi SLA.
+- **Đường dây nóng (IT Hotline) / Kênh chat khẩn cấp:** Chỉ sử dụng khi người dùng mất hoàn toàn kết nối mạng/hệ thống không thể truy cập IT Service Portal, hoặc gặp sự cố mức độ `P1 - Nghiêm trọng`. Sau khi tiếp nhận qua điện thoại, nhân viên IT Helpdesk bắt buộc tạo ticket đại diện trên hệ thống ngay trong vòng **5 phút** để theo dõi SLA.
 - **Từ chối xử lý qua kênh cá nhân:** IT Helpdesk không tiếp nhận và không cam kết SLA đối với các yêu cầu gửi qua tin nhắn cá nhân, trao đổi hành lang hoặc email không đi qua hệ thống tạo ticket tập trung.
 
 ### 2.2. Phân loại nhóm yêu cầu (Ticket Categorization)

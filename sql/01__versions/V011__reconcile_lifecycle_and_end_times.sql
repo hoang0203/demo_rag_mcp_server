@@ -1,4 +1,4 @@
--- 1. Chuẩn hóa trạng thái & thời gian trên policy_documents
+-- 1. Normalize status & timestamps on policy_documents
 UPDATE policy_documents
 SET
     status     = CASE
@@ -21,7 +21,7 @@ SET
     END,
     updated_at = NOW();
 
--- 2. Đồng bộ lifecycle từ policy_documents sang policy_chunks theo (doc_code, version)
+-- 2. Synchronize lifecycle from policy_documents to policy_chunks by (doc_code, version)
 UPDATE policy_chunks c
 SET
     status     = d.status,
@@ -42,7 +42,7 @@ FROM policy_documents d
 WHERE c.doc_code = d.doc_code
   AND c.version  = d.version;
 
--- 3. Fallback cho chunk mồ côi không khớp (doc_code, version)
+-- 3. Fallback for orphan chunks that do not match (doc_code, version)
 UPDATE policy_chunks c
 SET
     status     = CASE

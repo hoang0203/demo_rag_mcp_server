@@ -1,4 +1,4 @@
--- 1. Chuẩn hóa dữ liệu hiện có trên policy_documents
+-- 1. Normalize existing data on policy_documents
 UPDATE policy_documents
 SET
     status     = COALESCE(NULLIF(btrim(status), ''), 'active'),
@@ -9,7 +9,7 @@ SET
         ELSE NULL
     END;
 
--- 2. Đồng bộ lifecycle sang policy_chunks theo (doc_code, version)
+-- 2. Synchronize lifecycle to policy_chunks by (doc_code, version)
 UPDATE policy_chunks c
 SET
     status     = COALESCE(d.status, 'active'),
@@ -23,7 +23,7 @@ FROM policy_documents d
 WHERE c.doc_code = d.doc_code
   AND c.version  = d.version;
 
--- 3. Fallback nếu có chunk mồ côi không khớp row nào trong policy_documents
+-- 3. Fallback for orphan chunks that do not match any policy_documents row
 UPDATE policy_chunks c
 SET
     status     = COALESCE(NULLIF(btrim(c.status), ''), 'active'),

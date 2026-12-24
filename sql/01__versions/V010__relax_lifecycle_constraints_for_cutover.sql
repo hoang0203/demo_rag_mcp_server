@@ -1,5 +1,5 @@
--- Nới ràng buộc tạm thời để hỗ trợ gán end_time = next.start_time trên bản active
--- trước khi chạy backfill/reconcile ở V011 và siết lại ở V012.
+-- Temporarily relax constraints to support assigning end_time = next.start_time on active versions
+-- before running backfill/reconcile in V011 and enforcing them again in V012.
 ALTER TABLE policy_documents
     DROP CONSTRAINT IF EXISTS chk_policy_docs_end_time_by_status,
     DROP CONSTRAINT IF EXISTS chk_policy_docs_lifecycle_times;

@@ -30,7 +30,7 @@ from scripts.answer__config import MCP_HOST, MCP_PORT, MCP_STREAMABLE_HTTP_PATH
 from scripts.answer__service import run_get_policy_context, run_search_policies
 
 
-# Tắt kiểm tra Host header để nhận mọi tên miền từ Cloudflare Tunnel
+# Disable Host header validation to accept all domain names from Cloudflare Tunnel
 security = TransportSecuritySettings(
     enable_dns_rebinding_protection=False
 )

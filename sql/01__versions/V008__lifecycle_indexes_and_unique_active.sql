@@ -1,19 +1,19 @@
--- Mỗi doc_code chỉ được có tối đa 1 bản active
+-- Each doc_code can have at most one active version
 CREATE UNIQUE INDEX IF NOT EXISTS uq_policy_documents_one_active
     ON policy_documents (doc_code)
     WHERE status = 'active';
 
--- Tra cứu ứng viên cutover theo thời gian
+-- Look up cutover candidates by time
 CREATE INDEX IF NOT EXISTS idx_policy_documents_scheduled_due
     ON policy_documents (doc_code, start_time DESC)
     WHERE status = 'scheduled';
 
--- Partial index vùng nóng cho policy_chunks
+-- Partial hot-region index for policy_chunks
 CREATE INDEX IF NOT EXISTS idx_policy_chunks_hot_doc_ver
     ON policy_chunks (doc_code, version)
     WHERE status IN ('active', 'scheduled');
 
--- Vector HNSW partial index cho vùng dữ liệu đang phục vụ / chờ cutover
+-- Partial vector HNSW index for data currently served / awaiting cutover
 DROP INDEX IF EXISTS idx_policy_chunks_embedding_hnsw;
 
 CREATE INDEX IF NOT EXISTS idx_policy_chunks_embedding_hnsw_hot

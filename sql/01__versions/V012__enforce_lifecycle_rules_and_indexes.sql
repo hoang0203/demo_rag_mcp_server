@@ -1,4 +1,4 @@
--- 1. Siết lại invariant trạng thái vs end_time theo concept mới
+-- 1. Re-enforce the status vs end_time invariant according to the new concept
 ALTER TABLE policy_documents
     DROP CONSTRAINT IF EXISTS chk_policy_docs_end_time_order;
 
@@ -25,12 +25,12 @@ ALTER TABLE policy_chunks
             (status = 'archived' AND end_time IS NOT NULL AND end_time >= start_time)
         );
 
--- 2. Đảm bảo tối đa 1 bản active cho mỗi doc_code
+-- 2. Ensure at most one active version per doc_code
 CREATE UNIQUE INDEX IF NOT EXISTS uq_policy_documents_one_active
     ON policy_documents (doc_code)
     WHERE status = 'active';
 
--- 3. Index hỗ trợ job promote & vùng nóng
+-- 3. Indexes supporting the promote job & hot region
 CREATE INDEX IF NOT EXISTS idx_policy_documents_scheduled_due
     ON policy_documents (doc_code, start_time DESC)
     WHERE status = 'scheduled';

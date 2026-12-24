@@ -149,7 +149,7 @@ def upsert_policy_document(
                 ),
             )
         else:
-            # Nhánh update tại chỗ: chỉ cập nhật hash/file metadata, không đụng lifecycle
+            # In-place update branch: only update hash/file metadata; do not touch lifecycle
             cur.execute(
                 """
                 UPDATE policy_documents

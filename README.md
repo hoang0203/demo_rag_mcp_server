@@ -189,7 +189,7 @@ instructions, custom instructions, or agent configuration area.
 ### External Access
 
 Use a tunneling service such as Cloudflare Tunnel or ngrok when the LLM needs to
-reach the MCP server from outside your local network.
+reach the MCP server from outside your local network. Remember to add value of MCP_STREAMABLE_HTTP_PATH in .env file to connect with MCP server, pattern: <your-domain>MCP_STREAMABLE_HTTP_PATH. For example: https://mcp.server.vn/secret-62936v25/mcp
 
 - For a quick demonstration, use a Cloudflare Quick Tunnel.
 - For a stable external URL, use a Cloudflare Named Tunnel.
